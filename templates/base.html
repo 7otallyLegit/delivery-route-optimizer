@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Delivery Optimizer{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    body { background-color: #f8f9fa; }
+    .navbar-brand { font-weight: 700; letter-spacing: -0.3px; }
+    .stat-card { border: none; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    .map-frame { border: none; border-radius: 12px; width: 100%; height: 520px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    .table th { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: #6c757d; }
+    .badge-delivered { background-color: #d1fae5; color: #065f46; }
+    .badge-pending   { background-color: #fef3c7; color: #92400e; }
+    .badge-assigned  { background-color: #dbeafe; color: #1e40af; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+  <div class="container">
+    <a class="navbar-brand" href="{{ url_for('dashboard') }}">
+      <i class="bi bi-truck me-2"></i>Delivery Optimizer
+    </a>
+    <div class="navbar-nav ms-auto">
+      <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}"
+         href="{{ url_for('dashboard') }}">
+        <i class="bi bi-speedometer2 me-1"></i>Dashboard
+      </a>
+      <a class="nav-link {% if request.endpoint == 'add_order' %}active{% endif %}"
+         href="{{ url_for('add_order') }}">
+        <i class="bi bi-plus-circle me-1"></i>Add Order
+      </a>
+    </div>
+  </div>
+</nav>
+
+<div class="container pb-5">
+  {% block content %}{% endblock %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

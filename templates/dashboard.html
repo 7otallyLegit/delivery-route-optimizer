@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Delivery Optimizer{% endblock %}
+
+{% block content %}
+
+<!-- ── Page header ───────────────────────────────────────────── -->
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h4 class="mb-0 fw-bold">Dashboard</h4>
+    <small class="text-muted">Last-Mile Delivery Route Optimizer</small>
+  </div>
+  <form action="{{ url_for('optimize') }}" method="post">
+    <button type="submit" class="btn btn-dark"
+            {% if (orders | selectattr('status', 'ne', 'delivered') | list | length) < 2 %}disabled title="Need at least 2 undelivered orders"{% endif %}>
+      <i class="bi bi-lightning-charge-fill me-1"></i>
+      Optimize Route
+    </button>
+  </form>
+</div>
+
+<!-- ── Stat cards ────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100 p-3">
+      <div class="text-muted small mb-1"><i class="bi bi-box-seam me-1"></i>Total Orders</div>
+      <div class="fs-3 fw-bold">{{ orders | length }}</div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100 p-3">
+      <div class="text-muted small mb-1"><i class="bi bi-hourglass-split me-1"></i>Pending</div>
+      <div class="fs-3 fw-bold text-warning">{{ pending_count }}</div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100 p-3">
+      <div class="text-muted small mb-1"><i class="bi bi-check-circle me-1"></i>Delivered</div>
+      <div class="fs-3 fw-bold text-success">{{ delivered_count }}</div>
+    </div>
+  </div>
+
+  <div class="col-6 col-md-3">
+    <div class="card stat-card h-100 p-3">
+      <div class="text-muted small mb-1"><i class="bi bi-graph-up-arrow me-1"></i>TSP Improvement</div>
+      {% if improvement is not none %}
+        <div class="fs-3 fw-bold text-success">{{ improvement }}%</div>
+        <div class="text-muted" style="font-size:.75rem;">
+          {{ route.optimized_distance }} km vs {{ route.unoptimized_distance }} km
+        </div>
+      {% else %}
+        <div class="fs-3 fw-bold text-muted">—</div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Map + Route stops ──────────────────────────────────────── -->
+{% if map_url %}
+<div class="row g-4 mb-4">
+
+  <!-- Map -->
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm" style="border-radius:12px; overflow:hidden;">
+      <iframe src="{{ map_url }}" class="map-frame"></iframe>
+    </div>
+  </div>
+
+  <!-- Route stops sidebar -->
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm h-100" style="border-radius:12px;">
+      <div class="card-body p-0">
+        <div class="px-3 pt-3 pb-2 border-bottom">
+          <h6 class="mb-0 fw-semibold">
+            <i class="bi bi-signpost-split me-1"></i>Route #{{ route.route_id }} Stops
+          </h6>
+          <small class="text-muted">{{ stops | length }} total</small>
+        </div>
+        <div style="overflow-y:auto; max-height:460px;">
+          <table class="table table-sm table-hover mb-0">
+            <thead class="sticky-top bg-white">
+              <tr>
+                <th>#</th>
+                <th>Address</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for stop in stops %}
+              <tr>
+                <td class="fw-bold text-muted">{{ stop.stop_sequence }}</td>
+                <td style="font-size:.8rem; max-width:160px;" class="text-truncate">
+                  {{ stop.address }}
+                </td>
+                <td>
+                  {% if stop.status == "delivered" %}
+                    <span class="badge badge-delivered">Delivered</span>
+                  {% elif stop.status == "assigned" %}
+                    <span class="badge badge-assigned">Assigned</span>
+                  {% else %}
+                    <span class="badge badge-pending">Pending</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if stop.status != "delivered" %}
+                  <form action="{{ url_for('deliver', route_id=route.route_id, stop_seq=stop.stop_sequence) }}"
+                        method="post" class="m-0">
+                    <button type="submit" class="btn btn-sm btn-outline-success py-0 px-1"
+                            title="Mark as delivered">
+                      <i class="bi bi-check-lg"></i>
+                    </button>
+                  </form>
+                  {% else %}
+                    <i class="bi bi-check-circle-fill text-success"></i>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% else %}
+<!-- No route yet -->
+<div class="card border-0 shadow-sm mb-4 text-center py-5" style="border-radius:12px;">
+  <div class="text-muted mb-3" style="font-size:3rem;"><i class="bi bi-map"></i></div>
+  <h5 class="fw-semibold">No route generated yet</h5>
+  <p class="text-muted mb-4">Click <strong>Optimize Route</strong> above to run the TSP algorithm and generate your first map.</p>
+</div>
+{% endif %}
+
+<!-- ── All orders table ───────────────────────────────────────── -->
+<div class="card border-0 shadow-sm" style="border-radius:12px;">
+  <div class="card-body p-0">
+    <div class="px-3 pt-3 pb-2 border-bottom d-flex align-items-center justify-content-between">
+      <h6 class="mb-0 fw-semibold"><i class="bi bi-table me-1"></i>All Orders</h6>
+      <a href="{{ url_for('add_order') }}" class="btn btn-sm btn-outline-dark">
+        <i class="bi bi-plus me-1"></i>Add Order
+      </a>
+    </div>
+    {% if orders %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Address</th>
+            <th>Lat</th>
+            <th>Lon</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+          <tr>
+            <td class="text-muted">#{{ order.order_id }}</td>
+            <td>{{ order.address }}</td>
+            <td class="text-muted">{{ "%.4f"|format(order.lat) }}</td>
+            <td class="text-muted">{{ "%.4f"|format(order.lon) }}</td>
+            <td>
+              {% if order.status == "delivered" %}
+                <span class="badge badge-delivered">Delivered</span>
+              {% elif order.status == "assigned" %}
+                <span class="badge badge-assigned">Assigned</span>
+              {% else %}
+                <span class="badge badge-pending">Pending</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+      No orders yet. <a href="{{ url_for('add_order') }}">Add one</a> or run
+      <code>python main.py init --seed</code> in the terminal.
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}
